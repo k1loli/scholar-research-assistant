@@ -1,0 +1,40 @@
+﻿# ScholarResearch 本地 MySQL 教学环境
+#
+# 在 docker 目录执行 docker compose up -d
+# 首次启动时，mysql/mysql.sql 会被官方镜像自动导入到 scholar_db
+
+name: scholar-research
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: scholar-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-scholar_db}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+      - --sql-mode=TRADITIONAL
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - scholar_mysql_data:/var/lib/mysql
+      - ./mysql/mysql.sql:/docker-entrypoint-initdb.d/01-init-papers.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  scholar_mysql_data:
